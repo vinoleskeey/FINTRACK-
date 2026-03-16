@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack - AI-Powered Personal Finance</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', 'Poppins', sans-serif;
+        }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --secondary: #f472b6;
+            --success: #10b981;
+            --success-light: #34d399;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #06b6d4;
+            --dark: #0f172a;
+            --dark-secondary: #1e293b;
+            --gray: #64748b;
+            --gray-light: #94a3b8;
+            --light: #f8fafc;
+            --white: #ffffff;
+            --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #f472b6 100%);
+            --gradient-success: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            --gradient-dark: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-dark: rgba(15, 23, 42, 0.8);
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+        
+        *::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        *::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+        
+        /* Animated Background */
+        .bg-slider {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .bg-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .bg-slide.active {
+            opacity: 1;
+        }
+        
+        .bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.85) 0%, rgba(139, 92, 246, 0.75) 50%, rgba(244, 114, 182, 0.65) 100%);
+        }
+        
+        /* Auth Pages */
+        .auth-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+        
+        .auth-card {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: var(--shadow);
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .auth-logo h1 {
+            color: var(--white);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        
+        .auth-logo h1 i {
+            background: var(--gradient-success);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .auth-logo p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+        }
+        
+        /* Tabs */
+        .auth-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 30px;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .auth-tab.active {
+            background: var(--white);
+            color: var(--primary);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: var(--white);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--white);
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        /* Buttons */
+        .btn {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 16px 28px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+        }
+        
+        .btn-danger:hover {
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4);
+        }
+        
+        .btn-sm {
+            padding: 10px 20px;
+            width: auto;
+            font-size: 0.875rem;
+        }
+        
+        /* Alerts */
+        .alert {
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        .alert-success {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #34d399;
+        }
+        
+        .alert-error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #f87171;
+        }
+        
+        /* Dashboard */
+        .dashboard {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .dashboard.active {
+            display: block;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px 20px;
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+        
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding: 0 10px;
+        }
+        
+        .sidebar-logo i {
+            font-size: 2rem;
+            background: var(--gradient-success);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .sidebar-logo h2 {
+            color: var(--white);
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+        
+        .sidebar-nav {
+            list-style: none;
+        }
+        
+        .sidebar-nav li {
+            margin-bottom: 8px;
+        }
+        
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            border-radius: 12px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--white);
+        }
+        
+        .sidebar-nav a i {
+            width: 20px;
+            text-align: center;
+        }
+        
+        .sidebar-user {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            right: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .user-info h4 {
+            color: var(--white);
+            font-size: 0.95rem;
+            margin-bottom: 2px;
+        }
+        
+        .user-info p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.8rem;
+        }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            padding: 30px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: var(--white);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out backwards;
+        }
+        
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-primary);
+        }
+        
+        .stat-card.balance::before { background: var(--gradient-primary); }
+        .stat-card.income::before { background: var(--gradient-success); }
+        .stat-card.expense::before { background: linear-gradient(135deg, #ef4444 0%, #f87171 100%); }
+        
+        .stat-card h4 {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-card .value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--white);
+        }
+        
+        .stat-card.balance .value { color: var(--primary-light); }
+        .stat-card.income .value { color: var(--success-light); }
+        .stat-card.expense .value { color: #f87171; }
+        
+        .stat-card .icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+        
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 28px;
+            animation: slideUp 0.5s ease-out backwards;
+            animation-delay: 0.4s;
+        }
+        
+        .chart-card h3 {
+            color: var(--white);
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+        
+        /* Forms */
+        .form-card {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 24px;
+            animation: slideUp 0.5s ease-out backwards;
+            animation-delay: 0.5s;
+        }
+        
+        .form-card h3 {
+            color: var(--white);
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        /* Transactions */
+        .transactions-card {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 28px;
+            animation: slideUp 0.5s ease-out backwards;
+            animation-delay: 0.6s;
+        }
+        
+        .transactions-card h3 {
+            color: var(--white);
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.2s;
+        }
+        
+        .transaction-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+        
+        .transaction-info h4 {
+            color: var(--white);
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .transaction-info p {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.85rem;
+        }
+        
+        .transaction-amount {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .transaction-amount.income { color: var(--success-light); }
+        .transaction-amount.expense { color: #f87171; }
+        
+        /* Profile Section */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+        }
+        
+        .profile-sidebar {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            animation: slideUp 0.5s ease-out;
+        }
+        
+        .profile-avatar {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            color: white;
+            font-weight: 700;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.4);
+        }
+        
+        .profile-sidebar h2 {
+            color: var(--white);
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+        
+        .profile-sidebar p {
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 24px;
+        }
+        
+        .profile-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .profile-stat {
+            text-align: center;
+        }
+        
+        .profile-stat h4 {
+            color: var(--white);
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+        
+        .profile-stat p {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.8rem;
+        }
+        
+        .profile-form {
+            background: var(--glass-dark);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+        }
+        
+        .profile-form h3 {
+            color: var(--white);
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 20px;
+        }
+        
+        .empty-state p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1rem;
+        }
+        
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Loading */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary-light);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .header h1 {
+                font-size: 1.4rem;
+            }
+            
+            .stats-grid, .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .auth-card {
+                padding: 30px 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-slider">
+        <div class="bg-slide active" style="background-image: url('https://images.unsplash.com/photo-1557683316-973673baf926?w=1920');">
+            <div class="bg-overlay"></div>
+        </div>
+        <div class="bg-slide" style="background-image: url('https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1920');">
+            <div class="bg-overlay"></div>
+        </div>
+        <div class="bg-slide" style="background-image: url('https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=1920');">
+            <div class="bg-overlay"></div>
+        </div>
+    </div>
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <h1><i class="fas fa-wallet"></i> FinTrack</h1>
+                <p>AI-Powered Personal Finance Tracker</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="showTab('login')">Login</button>
+                <button class="auth-tab" onclick="showTab('register')">Register</button>
+            </div>
+            
+            <div id="login-form">
+                <div id="login-error" class="alert alert-error hidden"></div>
+                <div id="login-success" class="alert alert-success hidden"></div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> Email Address</label>
+                        <input type="email" id="login-email" required placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="login-password" required placeholder="Enter your password">
+                    </div>
+                    <button type="submit" class="btn"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+                </form>
+            </div>
+            
+            <div id="register-form" class="hidden">
+                <div id="register-error" class="alert alert-error hidden"></div>
+                <div id="register-success" class="alert alert-success hidden"></div>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Full Name</label>
+                        <input type="text" id="register-name" required placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> Email Address</label>
+                        <input type="email" id="register-email" required placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="register-password" required placeholder="Create a password">
+                    </div>
+                    <button type="submit" class="btn"><i class="fas fa-user-plus"></i> Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Dashboard Section -->
+    <div id="dashboard-section" class="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-wallet"></i>
+                <h2>FinTrack</h2>
+            </div>
+            
+            <ul class="sidebar-nav">
+                <li><a href="#" class="active" onclick="showDashboardView('overview')"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="#" onclick="showDashboardView('transactions')"><i class="fas fa-exchange-alt"></i> Transactions</a></li>
+                <li><a href="#" onclick="showDashboardView('profile')"><i class="fas fa-user"></i> Profile</a></li>
+                <li><a href="#" onclick="showDashboardView('budget')"><i class="fas fa-chart-line"></i> Budget</a></li>
+                <li><a href="#" onclick="showDashboardView('export')"><i class="fas fa-download"></i> Export</a></li>
+            </ul>
+            
+            <div class="sidebar-user">
+                <div class="user-avatar" id="user-avatar">U</div>
+                <div class="user-info">
+                    <h4 id="user-name">User</h4>
+                    <p id="user-email">user@email.com</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1><span id="page-title">Dashboard Overview</span></h1>
+                <button class="btn btn-danger btn-sm" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+            
+            <!-- Overview View -->
+            <div id="view-overview">
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card balance">
+                        <h4><i class="fas fa-wallet"></i> Current Balance</h4>
+                        <div class="value" id="balance">$0.00</div>
+                        <div class="icon"><i class="fas fa-wallet"></i></div>
+                    </div>
+                    <div class="stat-card income">
+                        <h4><i class="fas fa-arrow-up"></i> Total Income</h4>
+                        <div class="value" id="total-income">$0.00</div>
+                        <div class="icon"><i class="fas fa-arrow-up"></i></div>
+                    </div>
+                    <div class="stat-card expense">
+                        <h4><i class="fas fa-arrow-down"></i> Total Expenses</h4>
+                        <div class="value" id="total-expenses">$0.00</div>
+                        <div class="icon"><i class="fas fa-arrow-down"></i></div>
+                    </div>
+                </div>
+                
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-pie"></i> Expenses by Category</h3>
+                        <div class="chart-container">
+                            <canvas id="expensesChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-bar"></i> Monthly Trend</h3>
+                        <div class="chart-container">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Add Transaction -->
+                <div class="form-card">
+                    <h3><i class="fas fa-plus-circle"></i> Add New Transaction</h3>
+                    <form onsubmit="handleAddTransaction(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label><i class="fas fa-align-left"></i> Description</label>
+                                <input type="text" id="trans-description" required placeholder="e.g., Grocery shopping">
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-dollar-sign"></i> Amount</label>
+                                <input type="number" id="trans-amount" step="0.01" required placeholder="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-tags"></i> Type</label>
+                                <select id="trans-type" onchange="updateCategoryOptions()">
+                                    <option value="expense">Expense</option>
+                                    <option value="income">Income</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-folder"></i> Category</label>
+                                <select id="trans-category">
+                                    <option value="Food">Food</option>
+                                    <option value="Transport">Transport</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Bills">Bills</option>
+                                    <option value="Health">Health</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-calendar"></i> Date</label>
+                                <input type="date" id="trans-date" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn" style="max-width: 200px;"><i class="fas fa-plus"></i> Add Transaction</button>
+                    </form>
+                </div>
+                
+                <!-- Recent Transactions -->
+                <div class="transactions-card">
+                    <h3><i class="fas fa-history"></i> Recent Transactions</h3>
+                    <div id="transactions-list">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile View -->
+            <div id="view-profile" class="hidden">
+                <div class="profile-grid">
+                    <div class="profile-sidebar">
+                        <div class="profile-avatar" id="profile-avatar">U</div>
+                        <h2 id="profile-name">User Name</h2>
+                        <p id="profile-email">user@email.com</p>
+                        <p id="profile-occupation">No occupation set</p>
+                        <div class="profile-stats">
+                            <div class="profile-stat">
+                                <h4 id="profile-transactions">0</h4>
+                                <p>Transactions</p>
+                            </div>
+                            <div class="profile-stat">
+                                <h4 id="profile-months">0</h4>
+                                <p>Months Active</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-form">
+                        <h3><i class="fas fa-user-edit"></i> Edit Profile</h3>
+                        <form onsubmit="handleUpdateProfile(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label><i class="fas fa-user"></i> Full Name</label>
+                                    <input type="text" id="profile-input-name" placeholder="Your name">
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fas fa-envelope"></i> Email</label>
+                                    <input type="email" id="profile-input-email" placeholder="your@email.com">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label><i class="fas fa-phone"></i> Phone Number</label>
+                                    <input type="tel" id="profile-input-phone" placeholder="+1 234 567 8900">
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fas fa-briefcase"></i> Occupation</label>
+                                    <input type="text" id="profile-input-occupation" placeholder="Your job title">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-map-marker-alt"></i> Address</label>
+                                <input type="text" id="profile-input-address" placeholder="Your address">
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-calendar-alt"></i> Date of Birth</label>
+                                <input type="date" id="profile-input-dob">
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-align-left"></i> Bio</label>
+                                <textarea id="profile-input-bio" placeholder="Tell us about yourself..."></textarea>
+                            </div>
+                            <button type="submit" class="btn" style="max-width: 200px;"><i class="fas fa-save"></i> Save Profile</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Transactions View -->
+            <div id="view-transactions" class="hidden">
+                <div class="transactions-card">
+                    <h3><i class="fas fa-list"></i> All Transactions</h3>
+                    <div id="all-transactions-list">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Budget View -->
+            <div id="view-budget" class="hidden">
+                <div class="form-card">
+                    <h3><i class="fas fa-target"></i> Set Monthly Budget</h3>
+                    <form onsubmit="handleSetBudget(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label><i class="fas fa-dollar-sign"></i> Monthly Budget</label>
+                                <input type="number" id="budget-amount" step="0.01" placeholder="2000.00">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn" style="max-width: 200px;"><i class="fas fa-save"></i> Save Budget</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+const API_URL = window.location.origin;
+        let token = localStorage.getItem('token');
+        let userName = localStorage.getItem('userName');
+        let userEmail = localStorage.getItem('userEmail');
+        
+        // Background Slider
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.bg-slide');
+        
+        function nextSlide() {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+        
+        setInterval(nextSlide, 5000);
+        
+        // Chart instances
+        let expensesChart = null;
+        let monthlyChart = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            if (token) {
+                showDashboard();
+                loadDashboard();
+            } else {
+                showAuth();
+            }
+            
+            // Set default date to today
+            document.getElementById('trans-date').valueAsDate = new Date();
+        });
+        
+        function showTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (tab === 'login') {
+                document.getElementById('login-form').classList.remove('hidden');
+                document.getElementById('register-form').classList.add('hidden');
+            } else {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            }
+        }
+        
+        function showAuth() {
+            document.getElementById('auth-section').style.display = 'block';
+            document.getElementById('dashboard-section').classList.remove('active');
+        }
+        
+        function showDashboard() {
+            document.getElementById('auth-section').style.display = 'none';
+            document.getElementById('dashboard-section').classList.add('active');
+            document.getElementById('user-name').textContent = userName || 'User';
+            document.getElementById('user-email').textContent = userEmail || 'user@email.com';
+            document.getElementById('user-avatar').textContent = (userName || 'U').charAt(0).toUpperCase();
+        }
+        
+        function showDashboardView(view) {
+            // Update nav
+            document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+            event.target.closest('a').classList.add('active');
+            
+            // Hide all views
+            document.getElementById('view-overview').classList.add('hidden');
+            document.getElementById('view-profile').classList.add('hidden');
+            document.getElementById('view-transactions').classList.add('hidden');
+            document.getElementById('view-budget').classList.add('hidden');
+            
+            // Show selected view
+            document.getElementById('view-' + view).classList.remove('hidden');
+            
+            // Update page title
+            const titles = {
+                'overview': 'Dashboard Overview',
+                'profile': 'My Profile',
+                'transactions': 'All Transactions',
+                'budget': 'Budget Management',
+                'export': 'Export Data'
+            };
+            document.getElementById('page-title').textContent = titles[view] || 'Dashboard';
+            
+            if (view === 'profile') {
+                loadProfile();
+            }
+        }
+        
+        function updateCategoryOptions() {
+            const type = document.getElementById('trans-type').value;
+            const categorySelect = document.getElementById('trans-category');
+            
+            if (type === 'income') {
+                categorySelect.innerHTML = `
+                    <option value="Salary">Salary</option>
+                    <option value="Investment">Investment</option>
+                    <option value="Freelance">Freelance</option>
+                    <option value="Gift">Gift</option>
+                    <option value="Other">Other</option>
+                `;
+            } else {
+                categorySelect.innerHTML = `
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Health">Health</option>
+                    <option value="Other">Other</option>
+                `;
+            }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('register-success').textContent = data.message || 'Registration successful!';
+                    document.getElementById('register-success').classList.remove('hidden');
+                    document.getElementById('register-error').classList.add('hidden');
+                    
+                    setTimeout(() => {
+                        showTab('login');
+                        document.getElementById('register-form').querySelector('form').reset();
+                    }, 1500);
+                } else {
+                    document.getElementById('register-error').textContent = data.error || 'Registration failed';
+                    document.getElementById('register-error').classList.remove('hidden');
+                    document.getElementById('register-success').classList.add('hidden');
+                }
+            } catch (error) {
+                document.getElementById('register-error').textContent = 'Network error. Please try again.';
+                document.getElementById('register-error').classList.remove('hidden');
+            }
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    token = data.access_token;
+                    localStorage.setItem('token', token);
+                    localStorage.setItem('userName', data.name || email.split('@')[0]);
+                    localStorage.setItem('userEmail', email);
+                    userName = data.name || email.split('@')[0];
+                    userEmail = email;
+                    
+                    document.getElementById('login-success').textContent = 'Login successful!';
+                    document.getElementById('login-success').classList.remove('hidden');
+                    document.getElementById('login-error').classList.add('hidden');
+                    
+                    showDashboard();
+                    loadDashboard();
+                } else {
+                    document.getElementById('login-error').textContent = data.error || 'Login failed';
+                    document.getElementById('login-error').classList.remove('hidden');
+                    document.getElementById('login-success').classList.add('hidden');
+                }
+            } catch (error) {
+                document.getElementById('login-error').textContent = 'Network error. Please try again.';
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+        
+        function handleLogout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('userName');
+            localStorage.removeItem('userEmail');
+            token = null;
+            userName = null;
+            userEmail = null;
+            showAuth();
+        }
+        
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${API_URL}/dashboard/stats`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const summary = data.summary || data;
+                    
+                    document.getElementById('balance').textContent = `$${summary.balance.toFixed(2)}`;
+                    document.getElementById('total-income').textContent = `$${summary.total_income.toFixed(2)}`;
+                    document.getElementById('total-expenses').textContent = `$${summary.total_expenses.toFixed(2)}`;
+                    
+                    renderExpensesChart(data);
+                    renderMonthlyChart(data);
+                    
+                    loadTransactions();
+                } else if (response.status === 401) {
+                    handleLogout();
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+        
+        function renderExpensesChart(data) {
+            const ctx = document.getElementById('expensesChart').getContext('2d');
+            
+            if (expensesChart) {
+                expensesChart.destroy();
+            }
+            
+            const chartData = data.expenses_chart || { labels: [], datasets: [] };
+            
+            expensesChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartData.labels.length > 0 ? chartData.labels : ['No Data'],
+                    datasets: [{
+                        data: chartData.datasets.length > 0 ? chartData.datasets[0].data : [1],
+                        backgroundColor: chartData.datasets.length > 0 ? chartData.datasets[0].backgroundColor : ['#e5e7eb'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: { size: 12 },
+                                color: '#fff'
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+        
+        function renderMonthlyChart(data) {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            
+            if (monthlyChart) {
+                monthlyChart.destroy();
+            }
+            
+            const chartData = data.monthly_trend_chart || { labels: [], datasets: [] };
+            
+            monthlyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartData.labels.length > 0 ? chartData.labels : ['No Data'],
+                    datasets: chartData.datasets.length > 0 ? chartData.datasets : [{
+                        label: 'No Data',
+                        data: [0],
+                        backgroundColor: '#e5e7eb'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                color: '#fff'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#fff' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#fff' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function loadTransactions() {
+            try {
+                const response = await fetch(`${API_URL}/transactions/`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    const transactions = await response.json();
+                    displayTransactions(transactions);
+                    displayAllTransactions(transactions);
+                }
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+            }
+        }
+        
+        function displayTransactions(transactions) {
+            const container = document.getElementById('transactions-list');
+            
+            if (transactions.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions yet. Add your first transaction above!</p></div>';
+                return;
+            }
+            
+            container.innerHTML = transactions.slice(0, 5).map(t => `
+                <div class="transaction-item">
+                    <div class="transaction-info">
+                        <h4>${t.description}</h4>
+                        <p>${t.category} • ${t.date}</p>
+                    </div>
+                    <div class="transaction-amount ${t.transaction_type}">
+                        ${t.transaction_type === 'income' ? '+' : '-'}$${t.amount.toFixed(2)}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function displayAllTransactions(transactions) {
+            const container = document.getElementById('all-transactions-list');
+            
+            if (transactions.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions yet.</p></div>';
+                return;
+            }
+            
+            container.innerHTML = transactions.map(t => `
+                <div class="transaction-item">
+                    <div class="transaction-info">
+                        <h4>${t.description}</h4>
+                        <p>${t.category} • ${t.date}</p>
+                    </div>
+                    <div class="transaction-amount ${t.transaction_type}">
+                        ${t.transaction_type === 'income' ? '+' : '-'}$${t.amount.toFixed(2)}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function handleAddTransaction(e) {
+            e.preventDefault();
+            
+            const description = document.getElementById('trans-description').value;
+            const amount = parseFloat(document.getElementById('trans-amount').value);
+            const transaction_type = document.getElementById('trans-type').value;
+            const category = document.getElementById('trans-category').value;
+            const date = document.getElementById('trans-date').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/transactions/`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ description, amount, transaction_type, category, date })
+                });
+                
+                if (response.ok) {
+                    document.getElementById('trans-description').value = '';
+                    document.getElementById('trans-amount').value = '';
+                    document.getElementById('trans-date').valueAsDate = new Date();
+                    
+                    loadDashboard();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Failed to add transaction');
+                }
+            } catch (error) {
+                alert('Error adding transaction. Please try again.');
+            }
+        }
+        
+        async function loadProfile() {
+            try {
+                const response = await fetch(`${API_URL}/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    const user = await response.json();
+                    
+                    document.getElementById('profile-name').textContent = user.name || 'User';
+                    document.getElementById('profile-email').textContent = user.email || 'user@email.com';
+                    document.getElementById('profile-occupation').textContent = user.occupation || 'No occupation set';
+                    document.getElementById('profile-avatar').textContent = (user.name || 'U').charAt(0).toUpperCase();
+                    
+                    // Fill form
+                    document.getElementById('profile-input-name').value = user.name || '';
+                    document.getElementById('profile-input-email').value = user.email || '';
+                    document.getElementById('profile-input-phone').value = user.phone || '';
+                    document.getElementById('profile-input-occupation').value = user.occupation || '';
+                    document.getElementById('profile-input-address').value = user.address || '';
+                    document.getElementById('profile-input-dob').value = user.date_of_birth || '';
+                    document.getElementById('profile-input-bio').value = user.bio || '';
+                    
+                    // Stats
+                    document.getElementById('profile-transactions').textContent = user.transaction_count || 0;
+                    
+                    const monthsActive = user.created_at ? Math.floor((new Date() - new Date(user.created_at)) / (1000 * 60 * 60 * 24 * 30)) : 0;
+                    document.getElementById('profile-months').textContent = monthsActive || 1;
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+        
+        async function handleUpdateProfile(e) {
+            e.preventDefault();
+            
+            const profileData = {
+                name: document.getElementById('profile-input-name').value,
+                phone: document.getElementById('profile-input-phone').value,
+                occupation: document.getElementById('profile-input-occupation').value,
+                address: document.getElementById('profile-input-address').value,
+                date_of_birth: document.getElementById('profile-input-dob').value,
+                bio: document.getElementById('profile-input-bio').value
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/profile`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(profileData)
+                });
+                
+                if (response.ok) {
+                    alert('Profile updated successfully!');
+                    localStorage.setItem('userName', profileData.name);
+                    userName = profileData.name;
+                    showDashboard();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Failed to update profile');
+                }
+            } catch (error) {
+                alert('Error updating profile. Please try again.');
+            }
+        }
+        
+        async function handleSetBudget(e) {
+            e.preventDefault();
+            
+            const budget = parseFloat(document.getElementById('budget-amount').value);
+            
+            try {
+                const response = await fetch(`${API_URL}/budget/`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ monthly_limit: budget })
+                });
+                
+                if (response.ok) {
+                    alert('Budget set successfully!');
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Failed to set budget');
+                }
+            } catch (error) {
+                alert('Error setting budget. Please try again.');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack AI Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
+        }
+        
+        /* Chat Popup - Modern Floating Style with History */
+        .chat-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10000;
+            width: 380px;
+            max-width: 90vw;
+            max-height: 75vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        @media (max-width: 480px) {
+            .chat-container {
+                width: 95vw;
+                bottom: 10px;
+                right: 10px;
+            }
+        }
+        
+        .chat-toggle-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+        }
+        
+        .chat-toggle-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.5);
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 10px 30px rgba(99, 102, 241, 0.6); }
+            100% { box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4); }
+        }
+        
+        .chat-window {
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            width: 100%;
+            height: 0;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 24px 24px 0 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom: none;
+            overflow: hidden;
+            transition: height 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        
+        .chat-window.open {
+            height: 550px;
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        @media (max-width: 480px) {
+            .chat-window.open {
+                height: 500px;
+            }
+        }
+        
+        .chat-header {
+            background: var(--gradient-primary);
+            padding: 18px 20px;
+            color: white;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .chat-header-left {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .chat-title {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .session-selector {
+            position: relative;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 6px 12px;
+            color: white;
+            font-size: 0.85rem;
+            cursor: pointer;
+            min-width: 100px;
+        }
+        
+        .session-list {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            min-width: 200px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 10;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .session-list.active {
+            display: block;
+        }
+        
+        .session-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        
+        .session-item:hover, .session-item.active {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .session-item:last-child {
+            border-bottom: none;
+        }
+        
+        .chat-close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+        
+        .chat-close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .chat-messages {
+            height: calc(100% - 140px);
+            overflow-y: auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+        
+        .chat-message {
+            margin-bottom: 16px;
+            display: flex;
+            animation: messageSlide 0.3s ease-out;
+        }
+        
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .chat-message.user {
+            justify-content: flex-end;
+        }
+        
+        .chat-message.ai {
+            justify-content: flex-start;
+        }
+        
+        .message-bubble {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+        
+        .message-bubble.user {
+            background: var(--gradient-primary);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+        
+        .message-bubble.ai {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            border-left: 4px solid var(--primary);
+            border-bottom-left-radius: 6px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .chat-toolbar {
+            padding: 12px 20px 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .chat-toolbar-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .chat-toolbar-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+        
+        .chat-input-area {
+            padding: 0 20px 20px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+        
+        .chat-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+            background: rgba(255, 255, 255, 0.12);
+        }
+        
+        .chat-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .chat-send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .chat-send-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(99, 102, 241, 0.4);
+        }
+        
+        .chat-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .chat-typing {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 18px 18px 18px 6px;
+            border-left: 4px solid var(--primary);
+            margin-bottom: 16px;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 500;
+            z-index: 10001;
+            transform: translateX(100%);
+            animation: toastSlide 0.3s ease-out forwards;
+        }
+        
+        @keyframes toastSlide {
+            to { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- FAB Toggle Button -->
+    <button class="chat-toggle-btn" onclick="toggleChat()" title="AI Finance Assistant">
+        <i class="fas fa-robot"></i>
+    </button>
+    
+    <!-- Chat Popup Window -->
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-window" id="chatWindow">
+            <div class="chat-header">
+                <div class="chat-header-left">
+                    <h3 class="chat-title" id="chatTitle">New Chat</h3>
+                    <div class="session-selector" onclick="toggleSessionList()">
+                        <span id="currentSession">New Chat</span> <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                <div class="session-list" id="sessionList"></div>
+                <button class="chat-close-btn" onclick="toggleChat()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="chat-toolbar">
+                <button class="chat-toolbar-btn" onclick="newChat()" title="New Chat">
+                    <i class="fas fa-plus"></i> New
+                </button>
+                <button class="chat-toolbar-btn" onclick="clearChat()" title="Clear Chat">
+                    <i class="fas fa-trash"></i> Clear
+                </button>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="chat-message ai">
+                    <div class="message-bubble">
+                        <strong>🤖 OpenAI FinBot</strong><br>
+                        Ask me anything about your finances! Try "analyze my spending patterns" or "investment recommendations for ₦50k"
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Type your message..." onkeypress="handleChatKey(event)">
+                <button class="chat-send-btn" id="chatSendBtn" onclick="sendChatMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSessionId = 'new-' + Date.now();
+        let chatOpen = false;
+        const API_URL = window.location.origin;
+        const token = localStorage.getItem('token');
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSessions();
+            newChat();
+        });
+        
+        function toggleChat() {
+            const container = document.getElementById('chatContainer');
+            const window = document.getElementById('chatWindow');
+            const btn = document.querySelector('.chat-toggle-btn');
+            
+            chatOpen = !chatOpen;
+            
+            if (chatOpen) {
+                window.classList.add('open');
+                btn.innerHTML = '<i class="fas fa-times"></i>';
+                document.getElementById('chatInput').focus();
+            } else {
+                window.classList.remove('open');
+                btn.innerHTML = '<i class="fas fa-robot"></i>';
+            }
+        }
+        
+        function toggleSessionList() {
+            const list = document.getElementById('sessionList');
+            list.classList.toggle('active');
+        }
+        
+        async function loadSessions() {
+            try {
+                const response = await fetch(`${API_URL}/chat/sessions`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const sessions = await response.json();
+                
+                const list = document.getElementById('sessionList');
+                list.innerHTML = sessions.map(s => `
+                    <div class="session-item" onclick="loadSession('${s.id}')">
+                        ${s.title}
+                        <small style="opacity: 0.6;">${new Date(s.updated_at).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error('Sessions load error:', e);
+            }
+        }
+        
+        async function newChat() {
+            currentSessionId = 'new-' + Date.now();
+            document.getElementById('chatTitle').textContent = 'New Chat';
+            document.getElementById('currentSession').textContent = 'New Chat';
+            document.getElementById('chatMessages').innerHTML = `
+                <div class="chat-message ai">
+                    <div class="message-bubble">
+                        <strong>🤖 OpenAI FinBot</strong><br>
+                        Ask me anything about your finances! Try "analyze my spending patterns" or "investment recommendations for ₦50k"
+                    </div>
+                </div>
+            `;
+            
+            // Create new session on backend
+            try {
+                await fetch(`${API_URL}/chat/sessions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                loadSessions();
+            } catch (e) {}
+        }
+        
+        async function loadSession(sessionId) {
+            currentSessionId = sessionId;
+            document.getElementById('sessionList').classList.remove('active');
+            
+            try {
+                const response = await fetch(`${API_URL}/chat/session/${sessionId}/messages`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const messages = await response.json();
+                
+                const title = messages.length > 0 ? messages[0].content.substring(0, 30) + '...' : 'Chat';
+                document.getElementById('chatTitle').textContent = title;
+                document.getElementById('currentSession').textContent = title;
+                
+                const messagesEl = document.getElementById('chatMessages');
+                messagesEl.innerHTML = messages.map(msg => `
+                    <div class="chat-message ${msg.role}">
+                        <div class="message-bubble">${msg.content.replace(/\n/g, '<br>')}</div>
+                    </div>
+                `).join('');
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+            } catch (e) {
+                console.error('Session load error:', e);
+            }
+        }
+        
+        function clearChat() {
+            document.getElementById('chatMessages').innerHTML = `
+                <div class="chat-message ai">
+                    <div class="message-bubble">
+                        Chat cleared. Start fresh!
+                    </div>
+                </div>
+            `;
+        }
+        
+        function handleChatKey(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            } else if (event.key === 'Escape') {
+                toggleChat();
+            }
+        }
+        
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const messagesEl = document.getElementById('chatMessages');
+            const btn = document.getElementById('chatSendBtn');
+            const message = input.value.trim();
+            
+            if (!message || !token) {
+                showToast('Please login first', 'error');
+                return;
+            }
+            
+            // Add user message
+            const userDiv = document.createElement('div');
+            userDiv.className = 'chat-message user';
+            userDiv.innerHTML = `<div class="message-bubble">${message}</div>`;
+            messagesEl.appendChild(userDiv);
+            input.value = '';
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            
+            // Disable + typing
+            input.disabled = true;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            
+            try {
+                const response = await fetch(`${API_URL}/chat/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ 
+                        message: message,
+                        session_id: currentSessionId 
+                    })
+                });
+                
+                btn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                btn.disabled = false;
+                input.disabled = false;
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const aiDiv = document.createElement('div');
+                    aiDiv.className = 'chat-message ai';
+                    aiDiv.innerHTML = `<div class="message-bubble"><strong>🤖 OpenAI:</strong><br>${data.response.replace(/\n/g, '<br>')}</div>`;
+                    messagesEl.appendChild(aiDiv);
+                    showToast('OpenAI analysis ready!', 'success');
+                } else {
+                    const data = await response.json();
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'chat-message ai';
+                    errorDiv.innerHTML = `<div class="message-bubble" style="background: rgba(239,68,68,.2);border-left-color:#ef4444;color:#fca5a5;">❌ ${data.error || 'Server error'}</div>`;
+                    messagesEl.appendChild(errorDiv);
+                    showToast(data.error || 'Chat failed', 'error');
+                }
+            } catch (error) {
+                btn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                btn.disabled = false;
+                input.disabled = false;
+                
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'chat-message ai';
+                errorDiv.innerHTML = `<div class="message-bubble" style="background: rgba(239,68,68,.2);border-left-color:#ef4444;color:#fca5a5;">❌ Network error. Check connection.</div>`;
+                messagesEl.appendChild(errorDiv);
+                showToast('Connection failed', 'error');
+            }
+            
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            input.focus();
+            loadSessions(); // Update timestamps
+        }
+        
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : 'linear-gradient(135deg, #6366f1, #8b5cf6)';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+        
+        // Close on outside click
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('chatContainer');
+            if (chatOpen && !container.contains(e.target)) {
+                toggleChat();
+            }
+        });
+        
+        // ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && chatOpen) {
+                toggleChat();
+            }
+        });
+    </script>
+</body>
+</html>
