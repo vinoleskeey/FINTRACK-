@@ -1,0 +1,25 @@
+[build]
+  publish = "dist"
+  command = "npm run build"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    cache-control = "public, max-age=31536000"
+
+[dev]
+  port = 8888
+  targetPort = 8888
+  framework = "#custom"
+
+[[addons]]
+  [addons.faunadb]
+    key = "FAUNA_KEY" # Will be set after addon create
+

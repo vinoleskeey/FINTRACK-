@@ -1,0 +1,11 @@
+{
+  "name": "fintrack-functions",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "faunadb": "^4.3.0"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^2.8.1"
+  }
+}
